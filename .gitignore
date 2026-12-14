@@ -1,0 +1,25 @@
+# On n'envoie sur GitHub que ce qui est listé ici (liste blanche).
+# Les documents du professeur (support, trame, fiche) et les brouillons restent sur le PC.
+/*
+!/.gitignore
+!/README.md
+
+# Code de l'application Java
+!/mouda-assil-projet-cartes-grises-java/
+
+# Scripts SQL (version renommée) et schémas de la base
+!/BDD cartes grises/
+/BDD cartes grises/*
+!/BDD cartes grises/*_mouda_assil.sql
+!/BDD cartes grises/*.png
+
+# Cahier des charges en PDF (Mission 3, question 8)
+!/CDC - Cartes grises - MOUDA Assil.pdf
+
+# Fichiers système et de compilation
+.DS_Store
+Thumbs.db
+*.class
+/mouda-assil-projet-cartes-grises-java/bin/
+/mouda-assil-projet-cartes-grises-java/out/
+.vscode/
