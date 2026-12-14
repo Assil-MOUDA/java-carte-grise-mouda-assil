@@ -118,7 +118,30 @@ public class Propriete {
      * return true si l'ajout a réussi, false sinon
      */
     public static boolean addPropriete(int idProprietaire, int idVehicule, Date dateDebut, Date dateFin) {
+        // 1. Règles métier : dates cohérentes et pas de doublon (clé primaire composée)
+        if (!datesValides(dateDebut, dateFin)) return false;
+        if (existsPropriete(idProprietaire, idVehicule)) return false;
 
+        // 2. Requête préparée : les "?" sont remplis séparément (protection contre les injections SQL)
+        String sql = "INSERT INTO POSSEDER (id_proprietaire, id_vehicule, date_debut_propriete, date_fin_propriete) "
+                   + "VALUES (?, ?, ?, ?)";
+
+        // 3. try-with-resources : la connexion et la requête sont fermées automatiquement
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idProprietaire);
+            ps.setInt(2, idVehicule);
+            ps.setDate(3, dateDebut);
+            setDateFin(ps, 4, dateFin);   // date de fin facultative : NULL si vide
+
+            // 4. executeUpdate renvoie le nombre de lignes ajoutées
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            System.err.println("Erreur addPropriete : " + e.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -136,7 +159,29 @@ public class Propriete {
      * return true si la modification a réussi, false sinon
      */
     public static boolean updatePropriete(int idProprietaire, int idVehicule, Date dateDebut, Date dateFin) {
-      
+        // 1. Règles métier : dates cohérentes et propriété existante
+        if (!datesValides(dateDebut, dateFin)) return false;
+        if (!existsPropriete(idProprietaire, idVehicule)) return false;
+
+        // 2. On ne modifie que les dates : le couple (propriétaire, véhicule) est la clé primaire,
+        //    il sert uniquement à retrouver la ligne dans le WHERE
+        String sql = "UPDATE POSSEDER SET date_debut_propriete = ?, date_fin_propriete = ? "
+                   + "WHERE id_proprietaire = ? AND id_vehicule = ?";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setDate(1, dateDebut);
+            setDateFin(ps, 2, dateFin);
+            ps.setInt(3, idProprietaire);
+            ps.setInt(4, idVehicule);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            System.err.println("Erreur updatePropriete : " + e.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -151,6 +196,49 @@ public class Propriete {
      * return true si la suppression a réussi, false sinon
      */
     public static boolean deletePropriete(int idProprietaire, int idVehicule) {
+        // 1. Règle métier : on ne supprime que ce qui existe
+        if (!existsPropriete(idProprietaire, idVehicule)) return false;
 
+        // 2. Suppression ciblée par la clé primaire composée (les deux identifiants)
+        String sql = "DELETE FROM POSSEDER WHERE id_proprietaire = ? AND id_vehicule = ?";
+
+        try (Connection conn = DBConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setInt(1, idProprietaire);
+            ps.setInt(2, idVehicule);
+
+            return ps.executeUpdate() > 0;
+
+        } catch (SQLException e) {
+            System.err.println("Erreur deletePropriete : " + e.getMessage());
+            return false;
+        }
+    }
+
+    // ================== MÉTHODES UTILITAIRES (privées) ==================
+
+    /**
+     * Vérifie la cohérence des dates (règle métier)
+     * - la date de début est obligatoire ;
+     * - la date de fin, si elle existe, ne peut pas être avant la date de début.
+     * Ce contrôle est aussi fait dans la vue : le refaire ici protège la base
+     * même si une autre partie du programme appelle le modèle.
+     */
+    private static boolean datesValides(Date dateDebut, Date dateFin) {
+        if (dateDebut == null) return false;
+        return dateFin == null || !dateFin.before(dateDebut);
+    }
+
+    /**
+     * Place la date de fin dans la requête : NULL si elle n'est pas renseignée
+     * (le véhicule appartient toujours au propriétaire).
+     */
+    private static void setDateFin(PreparedStatement ps, int index, Date dateFin) throws SQLException {
+        if (dateFin == null) {
+            ps.setNull(index, Types.DATE);
+        } else {
+            ps.setDate(index, dateFin);
+        }
     }
 }

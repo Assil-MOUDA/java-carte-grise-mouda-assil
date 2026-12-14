@@ -54,6 +54,7 @@ public class VehiculeView extends JFrame {
         };
 
         table = new JTable(tableModel);
+        SecuriteVue.desactiverHtml(table); // données affichées comme du texte brut, jamais comme du HTML
         table.getColumn("Modifier").setCellRenderer(new ButtonRenderer());
         table.getColumn("Modifier").setCellEditor(new ButtonEditor(new JCheckBox(), "Modifier"));
         table.getColumn("Supprimer").setCellRenderer(new ButtonRenderer());
@@ -91,6 +92,7 @@ public class VehiculeView extends JFrame {
         JTextField fiscaleField = new JTextField();
 
         JComboBox<Modele> modeleCombo = new JComboBox<>();
+        SecuriteVue.desactiverHtml(modeleCombo);
         for (Modele m : modeleController.fetchAllModeles()) modeleCombo.addItem(m);
 
         // Pré-remplissage si modification

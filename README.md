@@ -50,10 +50,18 @@ Installation dans MySQL :
 ## Lancer l'application
 
 1. Démarrer MySQL (MAMP).
-2. Vérifier l'URL, l'utilisateur et le mot de passe dans `src/config/DBConnection.java`.
-3. Ouvrir le dossier `mouda-assil-projet-cartes-grises-java` dans VS Code (Extension Pack for Java), ajouter `lib/mysql-connector-j-9.1.0.jar` aux bibliothèques, puis lancer `Main.java`.
+2. Créer un utilisateur MySQL dédié avec des droits limités, par exemple :
+   ```sql
+   CREATE USER 'cartes_grises_app'@'localhost' IDENTIFIED BY 'mot_de_passe';
+   GRANT SELECT, INSERT, UPDATE, DELETE ON mouda_assil_cartes_grises.* TO 'cartes_grises_app'@'localhost';
+   ```
+3. Dans `mouda-assil-projet-cartes-grises-java`, copier `db.properties.example` en `db.properties` et y mettre l'URL, l'utilisateur et le mot de passe. Ce fichier n'est jamais envoyé sur GitHub.
+4. Ouvrir le dossier `mouda-assil-projet-cartes-grises-java` dans VS Code (Extension Pack for Java), ajouter `lib/mysql-connector-j-9.1.0.jar` aux bibliothèques, puis lancer `Main.java`.
 
 ## Sécurité
 
-- Requêtes SQL préparées (`PreparedStatement`) contre les injections SQL.
-- Contrôle des saisies dans les formulaires : champs obligatoires, format des dates (JJ/MM/AAAA).
+- **Injections SQL** : toutes les requêtes utilisent des requêtes préparées (`PreparedStatement`).
+- **Contrôle des saisies** : champs obligatoires ; dates au format strict JJ/MM/AAAA (date réelle, année entre 1900 et 2100) ; date de fin postérieure ou égale à la date de début ; règles revérifiées dans le modèle.
+- **Affichage** : l'interprétation HTML de Swing est désactivée dans les tableaux et les listes (`views/SecuriteVue`).
+- **Identifiants** : aucun mot de passe dans le code ; ils sont lus dans `db.properties` (exclu de Git).
+- **Moindre privilège** : l'application utilise un compte MySQL limité à `SELECT`, `INSERT`, `UPDATE`, `DELETE` sur sa seule base.

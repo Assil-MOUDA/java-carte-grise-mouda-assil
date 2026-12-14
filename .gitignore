@@ -16,6 +16,10 @@
 # Cahier des charges en PDF (Mission 3, question 8)
 !/CDC - Cartes grises - MOUDA Assil.pdf
 
+# Identifiants de la base : restent sur le PC, jamais sur GitHub
+db.properties
+db-test.properties
+
 # Fichiers système et de compilation
 .DS_Store
 Thumbs.db

@@ -47,6 +47,7 @@ public class ModeleView extends JFrame {
         };
 
         table = new JTable(tableModel);
+        SecuriteVue.desactiverHtml(table); // données affichées comme du texte brut, jamais comme du HTML
         table.getColumn("Modifier").setCellRenderer(new ButtonRenderer());
         table.getColumn("Modifier").setCellEditor(new ButtonEditor(new JCheckBox(), "Modifier"));
         table.getColumn("Supprimer").setCellRenderer(new ButtonRenderer());
@@ -77,6 +78,7 @@ public class ModeleView extends JFrame {
 
         JTextField nomField = new JTextField();
         JComboBox<Marque> marqueCombo = new JComboBox<>();
+        SecuriteVue.desactiverHtml(marqueCombo);
         for (Marque m : marqueController.fetchAllMarques()) marqueCombo.addItem(m);
 
         if (modele != null) {

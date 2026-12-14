@@ -62,6 +62,7 @@ public class MarqueView extends JFrame {
         // Création du JTable
         // -----------------------------
         table = new JTable(tableModel);
+        SecuriteVue.desactiverHtml(table); // données affichées comme du texte brut, jamais comme du HTML
         table.getColumn("Modifier").setCellRenderer(new ButtonRenderer());
         table.getColumn("Modifier").setCellEditor(new ButtonEditor(new JCheckBox(), "Modifier"));
         table.getColumn("Supprimer").setCellRenderer(new ButtonRenderer());

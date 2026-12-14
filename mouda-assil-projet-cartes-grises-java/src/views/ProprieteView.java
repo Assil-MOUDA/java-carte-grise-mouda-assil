@@ -58,6 +58,7 @@ public class ProprieteView extends JFrame {
 
         // -------- Création du JTable --------
         table = new JTable(tableModel);
+        SecuriteVue.desactiverHtml(table); // données affichées comme du texte brut, jamais comme du HTML
         table.getColumn("Modifier").setCellRenderer(new ButtonRenderer());
         table.getColumn("Modifier").setCellEditor(new ButtonEditor(new JCheckBox(), "Modifier"));
         table.getColumn("Supprimer").setCellRenderer(new ButtonRenderer());
@@ -91,12 +92,21 @@ public class ProprieteView extends JFrame {
         JTextField dateDebutField = new JTextField();
         JTextField dateFinField = new JTextField(); // facultatif
 
+        // Les noms saisis s'affichent tels quels, sans interprétation HTML
+        SecuriteVue.desactiverHtml(proprietaireBox);
+        SecuriteVue.desactiverHtml(vehiculeBox);
+
         // Pré-remplir les champs si modification
         if (p != null) {
             proprietaireBox.setSelectedItem(proprietaireController.findProprietaireById(p.getIdProprietaire()));
             vehiculeBox.setSelectedItem(vehiculeController.findVehiculeById(p.getIdVehicule()));
             dateDebutField.setText(new java.text.SimpleDateFormat("dd/MM/yyyy").format(p.getDateDebut()));
             if (p.getDateFin() != null) dateFinField.setText(new java.text.SimpleDateFormat("dd/MM/yyyy").format(p.getDateFin()));
+
+            // Le couple (propriétaire, véhicule) est la clé primaire de POSSEDER :
+            // en modification, il ne peut pas changer, seules les dates sont modifiables
+            proprietaireBox.setEnabled(false);
+            vehiculeBox.setEnabled(false);
         }
 
         // -------- Bouton Enregistrer --------
@@ -111,18 +121,19 @@ public class ProprieteView extends JFrame {
                 return; // formulaire reste ouvert
             }
 
-            SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
-            sdf.setLenient(false); // permet de rejeter les dates incorrectes
-
             try {
-                // Conversion et validation des dates
-                java.util.Date utilDateDebut = sdf.parse(dateDebutField.getText().trim());
-                java.sql.Date dateDebut = new java.sql.Date(utilDateDebut.getTime());
+                // Conversion et validation STRICTE des dates (format exact, date réelle, année 1900-2100)
+                java.sql.Date dateDebut = SecuriteVue.convertirDate(dateDebutField.getText());
 
                 java.sql.Date dateFin = null;
                 if (!dateFinField.getText().trim().isEmpty()) {
-                    java.util.Date utilDateFin = sdf.parse(dateFinField.getText().trim());
-                    dateFin = new java.sql.Date(utilDateFin.getTime());
+                    dateFin = SecuriteVue.convertirDate(dateFinField.getText());
+                }
+
+                // Contrôle de cohérence : la date de fin ne peut pas précéder la date de début
+                if (dateFin != null && dateFin.before(dateDebut)) {
+                    JOptionPane.showMessageDialog(dialog, "La date de fin doit être postérieure ou égale à la date de début !");
+                    return; // formulaire reste ouvert
                 }
 
                 // Tentative d'enregistrement
@@ -130,7 +141,8 @@ public class ProprieteView extends JFrame {
                 if (p == null) {
                     success = proprieteController.createPropriete(pr.getIdProprietaire(), v.getIdVehicule(), dateDebut, dateFin);
                 } else {
-                    success = proprieteController.modifyPropriete(pr.getIdProprietaire(), v.getIdVehicule(), dateDebut, dateFin);
+                    // En modification, on utilise les identifiants de la propriété d'origine (clé primaire)
+                    success = proprieteController.modifyPropriete(p.getIdProprietaire(), p.getIdVehicule(), dateDebut, dateFin);
                 }
 
                 if (success) {
@@ -143,8 +155,9 @@ public class ProprieteView extends JFrame {
                 }
 
             } catch (ParseException ex) {
-                // Date non conforme au format JJ/MM/AAAA
-                JOptionPane.showMessageDialog(dialog, "Date invalide ! Veuillez saisir les dates au format JJ/MM/AAAA");
+                // Date non conforme : mauvais format, date inexistante ou année hors limites
+                JOptionPane.showMessageDialog(dialog, "Date invalide ! Veuillez saisir les dates au format JJ/MM/AAAA "
+                        + "(année entre " + SecuriteVue.ANNEE_MIN + " et " + SecuriteVue.ANNEE_MAX + ").");
                 // formulaire reste ouvert, pas d'enregistrement
             }
         });
